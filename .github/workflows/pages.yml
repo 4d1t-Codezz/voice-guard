@@ -1,0 +1,21 @@
+name: Put the demo online
+on:
+  push: { branches: [main] }
+  workflow_dispatch:
+permissions: { contents: read, pages: write, id-token: write }
+concurrency: { group: pages, cancel-in-progress: true }
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: { name: github-pages, url: "${{ steps.go.outputs.page_url }}" }
+    steps:
+      - uses: actions/checkout@v4
+      # The browser model (140 MB) lives in a release, not in the code, so cloning the repo stays small.
+      - name: Get the browser model
+        run: gh release download web-model-v1 --dir model --pattern encoder-l7.int8.onnx --pattern head.json
+        env: { GH_TOKEN: "${{ github.token }}" }
+      - run: python3 scripts/build_demo.py site model
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: site }
+      - id: go
+        uses: actions/deploy-pages@v4

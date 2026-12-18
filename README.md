@@ -4,6 +4,9 @@
 Upload a clip and get a verdict, how sure the model is, and what it noticed in the audio.<br>
 Tested on 42,000+ recordings it never trained on. The places where it fails are reported here too.</p>
 
+<p align="center"><a href="https://4d1t-codezz.github.io/voice-guard/"><b>▶ Try it in your browser</b></a>
+&nbsp;·&nbsp; nothing to install, and your clip never leaves your device</p>
+
 <p align="center">
   <img src="docs/app-intro.png" width="820" alt="Voice Guard opening screen: 'The voice on the phone sounds like your grandson. It might not be him.'">
 </p>
@@ -92,7 +95,22 @@ languages other than English, and the newest paid cloning services.
 Every number, and how it was measured, is in **[RESULTS.md](RESULTS.md)**. Data sources and licences are in
 **[DATA.md](DATA.md)**.
 
-## Run it
+## Try it online
+
+**https://4d1t-codezz.github.io/voice-guard/**
+
+The online demo has no server. The model runs inside your browser (with
+[ONNX Runtime Web](https://onnxruntime.ai/docs/tutorials/web/)), so your clip is never uploaded anywhere. The first
+check downloads the model once (about 140 MB); after that the browser keeps it. A 6-second clip takes about
+a second or two on a laptop.
+
+The browser model is the same tested model, made smaller: the app only uses layer 7 of wav2vec 2.0, so the 17
+layers above it are cut off, and the weights are stored as 8-bit numbers instead of 32-bit
+([`scripts/export_web_model.py`](scripts/export_web_model.py)). I checked that this changes almost nothing by
+running it on the same test clips as the full model: see [RESULTS.md, section 9](RESULTS.md#9-the-online-demos-model).
+Phone formats such as AMR do not open in most browsers; the local app below reads them.
+
+## Run it on your own computer
 
 Needs Python 3.11+. Runs on a CPU too; an NVIDIA GPU makes it faster.
 
@@ -128,7 +146,7 @@ python -m pytest tests
 | `voiceguard/` | audio loading, silence trimming, phone simulation, features, classifier, metrics, the detector |
 | `scripts/` | partial dataset downloads (HTTP range requests fetch only the files needed from 8 GB archives), feature extraction, chart drawing |
 | `experiments/` | setting selection, final training and testing, report tables |
-| `app/` | FastAPI server and a plain HTML/CSS/JS page |
+| `app/` | FastAPI server and a plain HTML/CSS/JS page; `app/static/engine.js` runs the model in the browser for the online demo |
 | `results/` | every measured number (JSON) and the tables |
 | `models/` | the trained classifiers (a few KB each) |
 
@@ -139,7 +157,9 @@ python -m pytest tests
 - **ASVspoof 5**: Wang, Delgado, Tak et al., 2025. ODC-By 1.0.
 - **In-the-Wild**: Müller et al., "Does Audio Deepfake Detection Generalize?", Interspeech 2022. Used for testing only;
   none of its audio is in this repository.
-- **wav2vec 2.0 XLS-R 300M**: Babu et al., Interspeech 2022 (Meta AI). Apache 2.0.
+- **wav2vec 2.0 XLS-R 300M**: Babu et al., Interspeech 2022 (Meta AI). Apache 2.0. The online demo serves a cut-down,
+  8-bit copy of its first 7 layers.
+- **ONNX Runtime Web** (Microsoft), MIT licence, runs the model in the browser.
 - **Archivo** typeface by Omnibus-Type. SIL Open Font License.
 
 No real person's voice was recorded or cloned for this project.

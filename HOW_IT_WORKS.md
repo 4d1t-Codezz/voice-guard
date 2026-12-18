@@ -147,3 +147,11 @@ hang up, call back on a number you know, and agree on a family code word.
 Three public research datasets with open licences (ODC-By 1.0 and CC BY-SA 4.0), all credited in DATA.md. No
 real person's voice was recorded or cloned for this project. The four sample clips in the app come from
 ASVspoof 2019, whose licence allows sharing with credit.
+
+**9. How does the online demo work without a server?**
+The whole model runs inside the visitor's web browser, so the clip never leaves their device and hosting is free.
+Two tricks make it small enough to download (about 140 MB instead of 1.2 GB). First, the app only listens to
+layer 7 of the speech network, so the 17 layers above it can be cut off: they never affect the answer. Second,
+the numbers inside the network are stored with 8 bits instead of 32, which rounds each one slightly. I didn't
+assume the rounding was harmless: I ran the small model on the same test clips as the full one and compared the
+answers (RESULTS.md, section 9).

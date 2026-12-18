@@ -328,3 +328,37 @@ python -m pytest tests                    # 5 sanity tests (metrics, phone simul
 
 Hardware used: one NVIDIA RTX 4080 (16 GB) in a home PC, wav2vec capped at 4 GB of GPU memory, at most 3
 low-priority worker processes.
+
+## 9. The online demo's model
+
+The online demo (https://4d1t-codezz.github.io/voice-guard/) runs the model inside the visitor's browser. To make
+that download small enough, the model is cut down and rounded
+([`scripts/export_web_model.py`](scripts/export_web_model.py)):
+
+- **Cut down:** only wav2vec 2.0 up to layer 7 is kept, because layer 7 is all the app uses. This changes nothing
+  (the difference from the full model's layer 7 was exactly 0 on a test input).
+- **Rounded:** the transformer's weights are stored as 8-bit integers, one scale per output column
+  ("per-channel"). Size: 140 MB, down from 405 MB at full precision and 1.2 GB for the whole network.
+
+Does the rounding change the answers? I ran the browser model (the same ONNX file, on CPU) on the same test clips,
+with the same trimming and phone simulation, and compared it with the tested model
+([`experiments/check_web_model.py`](experiments/check_web_model.py), `results/web_model_check.json`). These are the
+phone-test subsets from section 4, so the "full model" numbers differ slightly from the main tables. The 50% line
+is used for fakes caught and reals flagged.
+
+| Test clips | Clips | Same app verdict (real / can't tell / AI) | Fakes caught: full → browser | Real voices flagged: full → browser | EER: full → browser |
+|---|---:|---:|---:|---:|---:|
+| ASVspoof 2019 eval, clean | 4,600 | 99.2% | 86.2% → 85.5% | 0.1% → 0.1% | 3.7% → 3.7% |
+| In-the-Wild, clean | 2,000 | 97.5% | 85.5% → 84.2% | 7.8% → 7.3% | 10.2% → 10.6% |
+| In-the-Wild, simulated mobile call | 2,000 | 96.7% | 55.0% → 53.0% | 1.2% → 1.2% | 11.8% → 11.9% |
+
+So the browser version is very slightly more likely to call a voice real: it misses about 1 to 2 more fakes in
+every 100. The scores of the two models correlate at 0.999 or more on every set.
+
+**A first try was worse.** With one scale per weight matrix (plain 8-bit), the browser model caught only 48.3% of
+fakes on the mobile-call test instead of 55.0%. Measuring this, not assuming the rounding was harmless, is what
+caught it.
+
+**Not covered by this check:** the browser decodes audio itself (its own MP3/AAC decoders and resampling), while
+this check decoded clips in Python. On the four sample clips and three test files (MP3, M4A, OGG) the browser's
+scores were within 2 points of the Python app's. The browser also cannot open AMR or GSM phone recordings.

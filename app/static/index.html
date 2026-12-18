@@ -4,7 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Voice Guard: is this voice real?</title>
-<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%23257de0'/%3E%3Cpath d='M3 8h2l1-3 2 6 2-8 1 5h2' stroke='white' stroke-width='1.4' fill='none'/%3E%3C/svg%3E">
 </head>
 <body>
 
@@ -73,7 +74,7 @@
   <section id="check" class="check">
     <h2>Check a clip</h2>
     <p class="muted">A voicemail, a voice message or a recording of a call. WAV, MP3, M4A, OGG or FLAC, up to 60
-      seconds. The clip is checked on this computer and is not saved.</p>
+      seconds. <span id="where">The clip is checked on this computer and is not saved.</span></p>
     <div class="inputs">
       <label class="drop" id="drop">
         <input type="file" id="file" accept="audio/*,.wav,.mp3,.m4a,.ogg,.flac,.webm,.amr">
@@ -124,6 +125,7 @@
     (Apache 2.0). Type: Archivo (SIL Open Font License). Sample clips are from ASVspoof 2019 LA.</p>
 </footer>
 
-<script src="/app.js"></script>
+<script src="engine.js"></script>
+<script src="app.js"></script>
 </body>
 </html>

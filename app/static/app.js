@@ -3,6 +3,14 @@
   const $ = (s, el = document) => el.querySelector(s);
   const $$ = (s, el = document) => Array.from(el.querySelectorAll(s));
   const pct = (p) => Math.round(100 * p) + "%";
+  // "browser": the online demo. No server; the model runs inside the visitor's browser (engine.js).
+  const BROWSER = document.documentElement.dataset.mode === "browser";
+  if (BROWSER) {
+    $("#where").textContent = "It is checked inside your browser and never leaves your device. " +
+      "The first check downloads the model once (about 140 MB), so use Wi-Fi on a phone.";
+  }
+
+  let samplesLoaded = false; // set up before the opening runs: a returning visitor jumps straight to the samples
 
   // ---------- guided opening ----------
   const intro = $("#intro");
@@ -32,14 +40,13 @@
   }
 
   // ---------- samples ----------
-  let samplesLoaded = false;
   async function loadSamples() {
     if (samplesLoaded) return;
     samplesLoaded = true;
     const box = $("#samples");
     let list = [];
     try {
-      list = await (await fetch("/samples/samples.json")).json();
+      list = await (await fetch("samples/samples.json")).json();
     } catch (e) {
       box.innerHTML = '<p class="muted">Sample clips are missing.</p>';
       return;
@@ -48,7 +55,7 @@
       const card = document.createElement("div");
       card.className = "sample";
       card.innerHTML = `<h3>Clip ${String.fromCharCode(65 + i)}</h3>
-        <audio controls preload="none" src="/samples/${s.file}"></audio>
+        <audio controls preload="none" src="samples/${s.file}"></audio>
         <button class="btn small ghost" type="button">Check this clip</button>
         <div class="out" aria-live="polite"></div>`;
       const btn = $("button", card);
@@ -57,19 +64,26 @@
         btn.disabled = true;
         out.innerHTML = '<span class="spinner"></span>Listening…';
         try {
-          const r = await (await fetch(`/api/sample/${s.id}`, { method: "POST" })).json();
+          const r = await checkSample(s, (t) => (out.innerHTML = `<span class="spinner"></span>${t}`));
           const right = (r.verdict === "ai" && r.truth === "ai") || (r.verdict === "real" && r.truth === "real");
           const wrong = (r.verdict === "ai" && r.truth === "real") || (r.verdict === "real" && r.truth === "ai");
           out.innerHTML = `<span class="verdict ${r.verdict}">${verdictWord(r.verdict)}</span> ${pct(r.p_ai)} chance it's AI
             <span class="truth">Answer: ${r.truth === "ai" ? "made by a computer" : "a real person"}. ${r.truth_detail}
             ${right ? "Voice Guard got this one right." : wrong ? "Voice Guard got this one wrong." : "Voice Guard was unsure."}</span>`;
         } catch (e) {
-          out.innerHTML = '<span class="error">Could not check this clip. Is the server running?</span>';
+          out.innerHTML = `<span class="error">${BROWSER ? e.message : "Could not check this clip. Is the server running?"}</span>`;
           btn.disabled = false;
         }
       });
       box.appendChild(card);
     });
+  }
+
+  async function checkSample(s, onStatus) {
+    if (!BROWSER) return (await fetch(`api/sample/${s.id}`, { method: "POST" })).json();
+    const blob = await (await fetch(`samples/${s.file}`)).blob();
+    const r = await VGEngine.check(blob, onStatus);
+    return Object.assign(r, { truth: s.truth, truth_detail: s.detail });
   }
 
   function verdictWord(v) {
@@ -82,10 +96,16 @@
   async function send(blob, name) {
     result.hidden = false;
     result.innerHTML = '<p><span class="spinner"></span>Listening to the clip…</p>';
-    const fd = new FormData();
-    fd.append("file", blob, name || "clip");
     try {
-      const res = await fetch("/api/check", { method: "POST", body: fd });
+      if (BROWSER) {
+        if (blob.size > 25 * 1024 * 1024) throw new Error("That file is too big. Use a clip under 25 MB.");
+        const status = (t) => (result.innerHTML = `<p><span class="spinner"></span>${t}</p>`);
+        showResult(await VGEngine.check(blob, status));
+        return;
+      }
+      const fd = new FormData();
+      fd.append("file", blob, name || "clip");
+      const res = await fetch("api/check", { method: "POST", body: fd });
       const r = await res.json();
       if (!res.ok) throw new Error(r.detail || "Something went wrong.");
       showResult(r);
@@ -183,7 +203,7 @@
     const box = $("#summary");
     let s;
     try {
-      s = await (await fetch("/api/summary")).json();
+      s = await (await fetch(BROWSER ? "summary.json" : "api/summary")).json();
     } catch (e) {
       box.innerHTML = '<p class="muted">Could not load the test results.</p>';
       return;
