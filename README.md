@@ -102,13 +102,15 @@ Every number, and how it was measured, is in **[RESULTS.md](RESULTS.md)**. Data 
 The online demo has no server. The model runs inside your browser (with
 [ONNX Runtime Web](https://onnxruntime.ai/docs/tutorials/web/)), so your clip is never uploaded anywhere. The first
 check downloads the model once (about 140 MB); after that the browser keeps it. A 6-second clip takes about
-a second or two on a laptop.
+a second or two on a desktop PC (phones will be slower; not measured).
 
 The browser model is the same tested model, made smaller: the app only uses layer 7 of wav2vec 2.0, so the 17
 layers above it are cut off, and the weights are stored as 8-bit numbers instead of 32-bit
 ([`scripts/export_web_model.py`](scripts/export_web_model.py)). I checked that this changes almost nothing by
 running it on the same test clips as the full model: see [RESULTS.md, section 9](RESULTS.md#9-the-online-demos-model).
-Phone formats such as AMR do not open in most browsers; the local app below reads them.
+Tested on the live site in Chrome, Firefox and WebKit (the engine inside Safari), at desktop and
+phone sizes; details and what is still untested in [RESULTS.md, section 9](RESULTS.md#9-the-online-demos-model).
+Phone recordings in AMR format do not open in browsers; the local app below reads them.
 
 ## Run it on your own computer
 

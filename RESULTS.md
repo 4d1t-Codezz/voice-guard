@@ -359,6 +359,30 @@ every 100. The scores of the two models correlate at 0.999 or more on every set.
 fakes on the mobile-call test instead of 55.0%. Measuring this, not assuming the rounding was harmless, is what
 caught it.
 
-**Not covered by this check:** the browser decodes audio itself (its own MP3/AAC decoders and resampling), while
-this check decoded clips in Python. On the four sample clips and three test files (MP3, M4A, OGG) the browser's
-scores were within 2 points of the Python app's. The browser also cannot open AMR or GSM phone recordings.
+### Browsers tested
+
+The live site was tested with automated, muted browsers (no sound played; Playwright and Puppeteer) on Windows:
+the opening steps, all four sample clips, uploads in six formats, the results table, a reload, and no sideways
+scrolling on a phone-width screen. Times are on a desktop PC (one processor thread for the model).
+
+| Browser | Samples right/wrong as expected | MP3 / M4A / OGG / WAV uploads | AMR file | Microphone |
+|---|---|---|---|---|
+| Chrome 1280 px | yes | all work | clear message | works (fake mic playing clip B: 100% AI) |
+| Chrome, Android phone emulation (Pixel 7) | yes | all work | clear message | not tested |
+| Firefox 162 (Mozilla's build), 1280 px and 390 px | yes | all work | clear message | works (fake mic tone) |
+| WebKit (Safari's engine), desktop and iPhone 15 emulation | yes | WAV works; others: message* | clear message | not tested |
+
+\* The WebKit test build for Windows has no audio decoder at all, so it can only read WAV, which the page now does
+itself. Real Safari does have one. This test found a real bug: the first version crashed in WebKit with "Can't find
+variable: OfflineAudioContext". The page now decodes audio three ways: the browser's decoder at 16 kHz; at
+48 kHz with its own resampling if a browser refuses 16 kHz (older Safari); or its own WAV reader. In Chrome, all
+three ways gave the same verdict on 11 test files, with AI scores up to 8 points apart (clip C: 5% vs 13%),
+because the resampling differs.
+
+Speed: the first check downloads the 140 MB model (16 s on a home connection), then about 1 to 2 seconds per 6
+seconds of audio. A 15-second clip takes about 14 s because the page also re-checks it with the high
+frequencies removed.
+
+**Still untested:** a real iPhone or Android phone, real Safari on a Mac, Edge, a real microphone (only the
+browsers' fake microphones), and the browsers' own decoders on more than these few files (the accuracy check above
+decoded clips in Python). Browsers cannot open AMR or GSM phone recordings.
