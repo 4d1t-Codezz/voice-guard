@@ -50,7 +50,8 @@ def feat(D, kind):
 def stage_select():
     tr, dv = load("asv19_train__clean"), load("asv19_dev__clean")
     out = {}
-    kinds = ["lfcc"] + list(range(25))
+    # candidates: the LFCC baseline, each of the 25 layers alone, and the average of 3 neighbouring layers
+    kinds = ["lfcc"] + list(range(25)) + [list(range(k, k + 3)) for k in range(0, 23, 2)]
     t0 = time.time()
     for kind in kinds:
         Xtr, Xdv = feat(tr, kind), feat(dv, kind)
