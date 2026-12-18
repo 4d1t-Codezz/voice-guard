@@ -47,8 +47,19 @@ def feat(D, kind):
     return D["ssl"][:, kind].astype(np.float32)
 
 
-def stage_select():
+def _cat(a, b):
+    return {k: np.concatenate([a[k], b[k]]) for k in a}
+
+
+def stage_select(phone=False):
+    """Choose features and regularisation using only ASVspoof 2019 train + dev.
+    Score = EER on attacks left out of training (three folds), so we pick what generalises to
+    NEW fake-making systems, not what memorises the six training systems.
+    phone=True: the same, but training and validation clips include the phone-damaged copies."""
     tr, dv = load("asv19_train__clean"), load("asv19_dev__clean")
+    if phone:
+        tr = _cat(tr, load("asv19_train__aug"))
+        dv = _cat(dv, load("asv19_dev__aug"))
     out = {}
     # candidates: the LFCC baseline, each of the 25 layers alone, and the average of 3 neighbouring layers
     kinds = ["lfcc"] + list(range(25)) + [list(range(k, k + 3)) for k in range(0, 23, 2)]
@@ -70,11 +81,11 @@ def stage_select():
                             folds=fold_eers, dev_eer_seen=seen)
             print(f"{key:12s} held-out-attack EER {100 * np.mean(fold_eers):6.2f}%   dev (seen) {100 * seen:5.2f}%"
                   f"   [{time.time() - t0:.0f}s]", flush=True)
-    json.dump(out, open(os.path.join(RESULTS, "selection.json"), "w"), indent=1)
+    json.dump(out, open(os.path.join(RESULTS, "selection_phone.json" if phone else "selection.json"), "w"), indent=1)
 
 
-def best_setting(prefix_filter):
-    sel = json.load(open(os.path.join(RESULTS, "selection.json")))
+def best_setting(prefix_filter, phone=False):
+    sel = json.load(open(os.path.join(RESULTS, "selection_phone.json" if phone else "selection.json")))
     cands = [v for v in sel.values() if prefix_filter(v["kind"])]
     best = min(cands, key=lambda v: v["held_out_attack_eer"])
     return best["kind"], best["l2"]
@@ -155,11 +166,12 @@ TESTS = [
 def stage_final():
     ssl_kind, ssl_l2 = best_setting(lambda k: k != "lfcc")
     lf_kind, lf_l2 = best_setting(lambda k: k == "lfcc")
-    print("chosen:", ssl_kind, ssl_l2, "| baseline:", lf_kind, lf_l2)
+    ph_kind, ph_l2 = best_setting(lambda k: k != "lfcc", phone=True)
+    print("chosen:", ssl_kind, ssl_l2, "| phone model:", ph_kind, ph_l2, "| baseline:", lf_kind, lf_l2)
     configs = {
         "baseline_lfcc": (lf_kind, lf_l2, ["asv19_train__clean"], ["asv19_dev__clean"]),
         "ssl": (ssl_kind, ssl_l2, ["asv19_train__clean"], ["asv19_dev__clean"]),
-        "ssl_phone": (ssl_kind, ssl_l2, ["asv19_train__clean", "asv19_train__aug"],
+        "ssl_phone": (ph_kind, ph_l2, ["asv19_train__clean", "asv19_train__aug"],
                       ["asv19_dev__clean", "asv19_dev__aug"]),
     }
     if os.path.exists(os.path.join(FEATS, "asv19_train__clean__notrim.npz")):
@@ -185,5 +197,33 @@ def stage_final():
     json.dump(allres, open(os.path.join(RESULTS, "results.json"), "w"))
 
 
+def stage_ablate():
+    """AFTER-THE-FACT analysis (run after seeing the test results, so it was NOT used to choose
+    anything): the phone-trained model differs from the clean one in two ways, the layer and the
+    training data. Swap them one at a time to see which one made the difference."""
+    ssl_kind, ssl_l2 = best_setting(lambda k: k != "lfcc")
+    ph_kind, ph_l2 = best_setting(lambda k: k != "lfcc", phone=True)
+    configs = {
+        "ablate_clean_train_phone_layer": (ph_kind, ph_l2, ["asv19_train__clean"], ["asv19_dev__clean"]),
+        "ablate_phone_train_clean_layer": (ssl_kind, ssl_l2, ["asv19_train__clean", "asv19_train__aug"],
+                                           ["asv19_dev__clean", "asv19_dev__aug"]),
+    }
+    keys = ["asv19_eval", "itw", "asv5", "asv19_eval_sub:mobile", "itw_sub:mobile"]
+    allres = {}
+    for name, (kind, l2, trt, dvt) in configs.items():
+        m, platt, thr, dev_eer = train_final(kind, l2, trt, dvt, name)
+        res = dict(kind=kind, l2=l2, train=trt, dev=dvt, dev_eer=dev_eer, threshold=thr, tests={})
+        for key, tag in TESTS:
+            if key in keys:
+                r = evaluate(key, m, kind, platt, thr, load(tag))
+                r.pop("scores")
+                res["tests"][key] = r
+                o = r["overall"]
+                print(f"{name:32s} {key:24s} EER {100 * o['eer']:5.1f}%  fakes caught {100 * o['fakes_caught']:5.1f}%"
+                      f"  reals flagged {100 * o['reals_flagged']:5.1f}%", flush=True)
+        allres[name] = res
+    json.dump(allres, open(os.path.join(RESULTS, "ablations.json"), "w"), indent=1)
+
+
 if __name__ == "__main__":
-    {"select": stage_select, "final": stage_final}[sys.argv[1]]()
+    {"select": stage_select, "select_phone": lambda: stage_select(phone=True), "final": stage_final, "ablate": stage_ablate}[sys.argv[1]]()

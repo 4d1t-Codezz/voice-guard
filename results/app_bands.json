@@ -1,0 +1,128 @@
+{
+ "asv19_eval": {
+  "ai": {
+   "share": 0.7492916666666667,
+   "n": 17983,
+   "right": 0.9999443919257076
+  },
+  "unsure": {
+   "share": 0.041291666666666664,
+   "n": 991,
+   "right": NaN
+  },
+  "real": {
+   "share": 0.20941666666666667,
+   "n": 5026,
+   "right": 0.4834858734580183
+  },
+  "fakes_called_ai": 0.833696508878483,
+  "reals_called_ai": 0.00041135335252982314,
+  "reals_called_real": 0.9995886466474702,
+  "fakes_called_real": 0.12035792109045389
+ },
+ "itw": {
+  "ai": {
+   "share": 0.41483333333333333,
+   "n": 2489,
+   "right": 0.9485737243873041
+  },
+  "unsure": {
+   "share": 0.09066666666666667,
+   "n": 544,
+   "right": NaN
+  },
+  "real": {
+   "share": 0.4945,
+   "n": 2967,
+   "right": 0.9042804179305696
+  },
+  "fakes_called_ai": 0.787,
+  "reals_called_ai": 0.042666666666666665,
+  "reals_called_real": 0.8943333333333333,
+  "fakes_called_real": 0.09466666666666666
+ },
+ "asv5": {
+  "ai": {
+   "share": 0.7927461139896373,
+   "n": 9639,
+   "right": 0.9594356261022927
+  },
+  "unsure": {
+   "share": 0.0280450694958467,
+   "n": 341,
+   "right": NaN
+  },
+  "real": {
+   "share": 0.179208816514516,
+   "n": 2179,
+   "right": 0.9407985314364388
+  },
+  "fakes_called_ai": 0.9657477025898078,
+  "reals_called_ai": 0.151374370886566,
+  "reals_called_real": 0.7936507936507936,
+  "fakes_called_real": 0.013471177944862155
+ },
+ "asv19_eval_sub:mobile": {
+  "ai": {
+   "share": 0.3323913043478261,
+   "n": 1529,
+   "right": 1.0
+  },
+  "unsure": {
+   "share": 0.0791304347826087,
+   "n": 364,
+   "right": NaN
+  },
+  "real": {
+   "share": 0.5884782608695652,
+   "n": 2707,
+   "right": 0.7388252678241596
+  },
+  "fakes_called_ai": 0.588076923076923,
+  "reals_called_ai": 0.0,
+  "reals_called_real": 1.0,
+  "fakes_called_real": 0.27192307692307693
+ },
+ "itw_sub:mobile": {
+  "ai": {
+   "share": 0.227,
+   "n": 454,
+   "right": 0.9823788546255506
+  },
+  "unsure": {
+   "share": 0.109,
+   "n": 218,
+   "right": NaN
+  },
+  "real": {
+   "share": 0.664,
+   "n": 1328,
+   "right": 0.7379518072289156
+  },
+  "fakes_called_ai": 0.446,
+  "reals_called_ai": 0.008,
+  "reals_called_real": 0.98,
+  "fakes_called_real": 0.348
+ },
+ "itw_sub:mobile_noisy": {
+  "ai": {
+   "share": 0.159,
+   "n": 318,
+   "right": 0.9748427672955975
+  },
+  "unsure": {
+   "share": 0.133,
+   "n": 266,
+   "right": NaN
+  },
+  "real": {
+   "share": 0.708,
+   "n": 1416,
+   "right": 0.6786723163841808
+  },
+  "fakes_called_ai": 0.31,
+  "reals_called_ai": 0.008,
+  "reals_called_real": 0.961,
+  "fakes_called_real": 0.455
+ }
+}

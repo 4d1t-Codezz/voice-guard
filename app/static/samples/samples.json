@@ -1,0 +1,30 @@
+[
+ {
+  "id": "a",
+  "file": "clip_a.wav",
+  "truth": "real",
+  "detail": "A real person reading a sentence (ASVspoof 2019 evaluation set, recorded speech from the VCTK corpus).",
+  "source": "ASVspoof 2019 LA eval, LA_E_3664029"
+ },
+ {
+  "id": "b",
+  "file": "clip_b.wav",
+  "truth": "ai",
+  "detail": "Made with system A17 from ASVspoof 2019, a voice-conversion system that turns one person's voice into another's. Voice Guard never heard this system while learning.",
+  "source": "ASVspoof 2019 LA eval, LA_E_5521721"
+ },
+ {
+  "id": "c",
+  "file": "clip_c.wav",
+  "truth": "ai",
+  "detail": "Made with system A10 from ASVspoof 2019 (Tacotron 2 with a WaveRNN voice generator). Voice Guard never heard this system while learning, and this is the system it misses most often.",
+  "source": "ASVspoof 2019 LA eval, LA_E_3815666"
+ },
+ {
+  "id": "d",
+  "file": "clip_d.wav",
+  "truth": "real",
+  "detail": "A real person reading a sentence (ASVspoof 2019 evaluation set, recorded speech from the VCTK corpus).",
+  "source": "ASVspoof 2019 LA eval, LA_E_2602598"
+ }
+]

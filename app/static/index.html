@@ -46,8 +46,8 @@
     <p class="kicker">What this does</p>
     <h1>Voice Guard listens to a recording and estimates whether the voice was made by a computer.</h1>
     <p class="lede">It gives a verdict, how sure it is, and what in the audio pointed that way. It is a second
-      opinion, not proof. It was tested on about 45,000 clips, and it makes mistakes, more of them on phone-quality
-      audio and on cloning tools it has not met before. The numbers are further down this page.</p>
+      opinion, not proof. It was tested on about 42,000 recordings it never trained on, and it makes mistakes, more of
+      them on phone-quality audio and on cloning tools it has not met before. The numbers are further down this page.</p>
     <div class="advice">
       <p><strong>The best protection does not need any software.</strong> If a call asks for money in a hurry,
       hang up and call the person back on a number you already have. Agree on a family code word that a stranger
@@ -61,7 +61,8 @@
     <p class="kicker">Try it</p>
     <h1>Here are four short recordings. Two are real people, two were made by a computer.</h1>
     <p class="lede">Listen first if you like, and guess. Then let Voice Guard check each one.
-      Nothing plays until you press play.</p>
+      Nothing plays until you press play. One of the fakes was made by the kind of system Voice Guard misses
+      most often. It is left in on purpose.</p>
     <div id="samples" class="samples"></div>
     <div class="actions"><button class="btn" data-skip type="button">Check your own clip</button>
       <button class="linklike" data-go="2" type="button">Back</button></div>
@@ -89,22 +90,30 @@
 
   <section id="tests" class="tests">
     <h2>How well it works</h2>
-    <p class="muted">Every number below was measured on recordings the model never trained on. “Fakes caught” and
-      “real voices wrongly flagged” use the same setting the app uses. Full details are in RESULTS.md.</p>
+    <p class="muted">Every number below was measured once, on recordings the model never trained on, after every
+      setting was fixed. “Fakes caught” and “real voices wrongly flagged” count a clip as AI when its AI chance is
+      50% or more. The app is more careful: it says “Signs of an AI voice” only at 70% or more, and “Can’t tell”
+      between 30% and 70%. Phone tests are simulated by passing the recordings through real phone codecs on a
+      computer, not recorded from real calls. Full details are in RESULTS.md.</p>
     <div id="summary"><p class="muted">Loading test results…</p></div>
   </section>
 
   <section id="limits" class="limits">
     <h2>Limits you should know</h2>
     <ul id="limits-list">
-      <li>It was trained on studio-quality English speech from 20 speakers and six 2019-era speech generators. Newer
-        cloning tools can sound different, and it catches fewer of them.</li>
-      <li>Phone calls throw away the high frequencies, where many of the clues are. Results on phone audio are
-        weaker.</li>
+      <li>It learned from studio-quality English speech: 20 speakers and six speech generators from 2019. It was never
+        tested on other languages, on real phone calls, or on the newest commercial cloning services.</li>
+      <li>Phone audio is its weak spot. On recordings passed through a simulated mobile call, it said “Signs of an
+        AI voice” for only about half the fakes (45–59%), and called a quarter to a third of them real. It rarely flagged
+        real voices on phone audio (1% or less).</li>
+      <li>Some newer tools fool it more. It caught 72% of fakes made by YourTTS, a free voice-cloning tool, compared
+        with 95–100% for most other 2023–24 systems.</li>
+      <li>Audio squeezed by an AI-based compressor (Encodec) confuses it: it wrongly flagged 60–65% of real voices
+        treated that way.</li>
       <li>A “real” verdict does not prove a call is safe. Scammers can also use a real person, or play a real
         recording.</li>
-      <li>The confidence is honest on recordings like the training data, and too sure of itself on unfamiliar
-        audio. Treat 70% as “maybe”, not “almost certainly”.</li>
+      <li>The percentage is a fair guide on audio like its main tests (off by 3 to 9 points on average), but on very
+        different audio it can be confidently wrong.</li>
     </ul>
   </section>
 </main>

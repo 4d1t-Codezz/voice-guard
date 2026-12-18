@@ -1,0 +1,54 @@
+{
+ "model": "ssl_phone",
+ "rows": [
+  {
+   "name": "Lab recordings, mostly new fake-making systems",
+   "what": "ASVspoof 2019: 13 speech generators, 11 of them never seen in training",
+   "n": 24000,
+   "eer": 0.03988665688463603,
+   "fakes_caught": 0.8575270063517084,
+   "reals_flagged": 0.00041135335252982314
+  },
+  {
+   "name": "Newer generators, incl. voice-cloning tools",
+   "what": "ASVspoof 5: 16 systems from 2023\u201324, many clips compressed by codecs",
+   "n": 12159,
+   "eer": 0.09564052407441369,
+   "fakes_caught": 0.9788011695906432,
+   "reals_flagged": 0.17615176151761516
+  },
+  {
+   "name": "Real deepfakes posted online",
+   "what": "In-the-Wild: politicians and celebrities, real vs. fake clips from the internet",
+   "n": 6000,
+   "eer": 0.10066666666666668,
+   "fakes_caught": 0.8496666666666667,
+   "reals_flagged": 0.06933333333333333
+  },
+  {
+   "name": "Lab recordings, as heard through a mobile call",
+   "what": "simulated: 8 kHz, AMR-NB 12.2 kbit/s codec",
+   "n": 4600,
+   "eer": 0.06759615384615385,
+   "fakes_caught": 0.6565384615384615,
+   "reals_flagged": 0.0
+  },
+  {
+   "name": "Same, bad line with background noise",
+   "what": "simulated: AMR-NB 7.4 kbit/s plus noise",
+   "n": 4600,
+   "eer": 0.09892307692307692,
+   "fakes_caught": 0.475,
+   "reals_flagged": 0.0
+  },
+  {
+   "name": "Online deepfakes, as heard through a mobile call",
+   "what": "simulated AMR-NB 12.2 kbit/s",
+   "n": 2000,
+   "eer": 0.118,
+   "fakes_caught": 0.55,
+   "reals_flagged": 0.012
+  }
+ ],
+ "note": "Numbers for the model this app uses. Measured once, after every setting was fixed."
+}

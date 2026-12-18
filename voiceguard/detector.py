@@ -11,8 +11,8 @@ from .model import LogReg
 
 MODELS = os.path.join(os.path.dirname(__file__), "..", "models")
 
-WINDOW = 4.0   # seconds per piece the model listens to
-HOP = 2.0      # pieces overlap by half
+WINDOW = 6.0   # seconds per piece the model listens to (the tests used up to 6 s per clip)
+HOP = 3.0      # pieces overlap by half
 
 
 def band_share_above(x, hz=4000):
@@ -42,7 +42,7 @@ class Detector:
         return f.mean(1)
 
     def _prob(self, score):
-        return 1 / (1 + np.exp(-(self.a * score + self.b)))
+        return 1 / (1 + np.exp(-np.clip(self.a * score + self.b, -50, 50)))
 
     def pieces(self, x):
         n, w, h = len(x), int(WINDOW * SR), int(HOP * SR)
@@ -90,6 +90,12 @@ class Detector:
             elif p >= 0.5:
                 reasons.append("The evidence is spread through the voice itself, not only the high frequencies: with "
                                f"everything above 4 kHz removed the AI score stays at {round(100 * p_low)}%.")
+        if p <= 0.3:
+            reasons.insert(0, "The patterns it learned to link with computer-made speech did not stand out in this "
+                              "voice. That is not proof: in tests it let some fakes through, more often on phone audio.")
+        elif p < 0.7:
+            reasons.insert(0, "Some patterns linked with computer-made speech are there, but not clearly enough "
+                              "to say either way.")
         if dur < 2:
             reasons.append(f"The clip is short ({dur:.1f} s of sound after trimming silence). Short clips give less to go on.")
 

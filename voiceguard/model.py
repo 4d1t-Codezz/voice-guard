@@ -74,4 +74,5 @@ class Platt:
         return self
 
     def prob(self, scores):
-        return 1 / (1 + np.exp(-(self.a * np.asarray(scores) + self.b)))
+        z = np.clip(self.a * np.asarray(scores) + self.b, -50, 50)
+        return 1 / (1 + np.exp(-z))

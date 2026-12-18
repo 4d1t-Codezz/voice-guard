@@ -60,13 +60,18 @@ class SSLEmbedder:
             dtype = torch.float32
         self.dtype = dtype
         self.model = Wav2Vec2Model.from_pretrained(name).to(self.device, dtype).eval()
+        if self.device == "cuda":
+            # never hold more than 4 GB of GPU memory: the PC is shared, and when PyTorch's cache grew
+            # to the full 16 GB, Windows spilled it into system memory and everything slowed 10x
+            total = torch.cuda.get_device_properties(0).total_memory
+            torch.cuda.set_per_process_memory_fraction(min(1.0, 4 * 1024 ** 3 / total))
 
     @torch.inference_mode()
     def __call__(self, waves, layers=None):
         """waves: list of 1-D float32 arrays at 16 kHz. Returns (n, n_layers, 1024) float32:
         each layer's output averaged over time (padding excluded)."""
         lens = [len(w) for w in waves]
-        T = max(lens)
+        T = -(-max(lens) // 8000) * 8000  # round up to half a second: fewer different shapes, less GPU memory churn
         batch = np.zeros((len(waves), T), np.float32)
         mask = np.zeros((len(waves), T), np.int64)
         for i, w in enumerate(waves):
