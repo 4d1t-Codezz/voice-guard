@@ -111,6 +111,8 @@ def main():
     for bi, (idx, waves, lfs) in enumerate(dl):
         ssl[idx] = emb(waves).astype(np.float16)
         lf[idx] = lfs
+        if bi % 50 == 0 and emb.device == "cuda":
+            torch.cuda.empty_cache()  # give unused GPU memory back (batches change size)
         if bi % 100 == 0:
             done = (bi + 1) * a.batch
             print(f"{tag}: {done}/{n}  {done / (time.time() - t0):.1f} clips/s", flush=True)

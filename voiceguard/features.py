@@ -61,7 +61,7 @@ class SSLEmbedder:
         self.dtype = dtype
         self.model = Wav2Vec2Model.from_pretrained(name).to(self.device, dtype).eval()
 
-    @torch.no_grad()
+    @torch.inference_mode()
     def __call__(self, waves, layers=None):
         """waves: list of 1-D float32 arrays at 16 kHz. Returns (n, n_layers, 1024) float32:
         each layer's output averaged over time (padding excluded)."""
@@ -76,10 +76,11 @@ class SSLEmbedder:
         xb = torch.from_numpy(batch).to(self.device, self.dtype)
         mb = torch.from_numpy(mask).to(self.device)
         out = self.model(xb, attention_mask=mb, output_hidden_states=True)
-        hs = torch.stack(out.hidden_states, 1).float()  # (n, 25, frames, 1024), pooled in float32
         flens = self.model._get_feat_extract_output_lengths(torch.tensor(lens)).to(self.device)
-        fmask = (torch.arange(hs.shape[2], device=self.device)[None, :] < flens[:, None]).float()
-        pooled = (hs * fmask[:, None, :, None]).sum(2) / flens[:, None, None].float()
-        if layers is not None:
-            pooled = pooled[:, layers]
+        n_frames = out.hidden_states[0].shape[1]
+        fmask = (torch.arange(n_frames, device=self.device)[None, :] < flens[:, None]).float()[:, :, None]
+        which = range(len(out.hidden_states)) if layers is None else layers
+        # average each layer over time, one layer at a time (keeps GPU memory small)
+        pooled = torch.stack([(out.hidden_states[k].float() * fmask).sum(1) / flens[:, None].float() for k in which], 1)
+        del out, xb, mb
         return pooled.float().cpu().numpy()

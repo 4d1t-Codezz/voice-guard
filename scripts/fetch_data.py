@@ -23,8 +23,8 @@ ASV_DIR = os.path.join(ROOT, "asvspoof2019")
 ITW_DIR = os.path.join(ROOT, "in_the_wild")
 
 # how much of each split we take
-DEV_SPOOF_PER_ATTACK = 600     # + every real (bona fide) dev clip
-EVAL_SPOOF_PER_ATTACK = 1000   # + every real eval clip
+DEV_CLIPS = 10000              # dev: 40% of the 24,844 dev clips, see asv_selection
+EVAL_CLIPS = 24000             # eval: about a third of the 71,237 eval clips
 ITW_PER_CLASS = 3000           # real and fake clips from In-the-Wild
 
 
@@ -41,24 +41,29 @@ def asv_protocol(split):
 
 
 def asv_selection(split):
+    """train: every clip. dev and eval: the first N clips in the order they are stored in the
+    archive. That order is shuffled with respect to attack (checked: every attack appears at
+    about the same rate), so this is a random sample, and it can be fetched as one continuous
+    byte range, which the Zenodo server allows (thousands of small requests got refused with
+    "429 Too Many Requests")."""
     rows = asv_protocol(split)
     if split == "train":
         return rows
-    per = DEV_SPOOF_PER_ATTACK if split == "dev" else EVAL_SPOOF_PER_ATTACK
-    rng = random.Random(2019)
-    keep = [r for r in rows if r[3] == "bonafide"]
-    attacks = sorted({r[2] for r in rows if r[3] == "spoof"})
-    for a in attacks:
-        rs = [r for r in rows if r[2] == a]
-        keep += rng.sample(rs, min(per, len(rs)))
-    return keep
+    from remote_zip import open_remote_zip
+    folder = {"dev": "ASVspoof2019_LA_dev", "eval": "ASVspoof2019_LA_eval"}[split]
+    by_utt = {r[1]: r for r in rows}
+    zf, _ = open_remote_zip(ASV_URL)
+    members = sorted((i for i in zf.infolist() if i.filename.startswith(f"LA/{folder}/flac/")
+                      and i.filename.split("/")[-1][:-5] in by_utt), key=lambda i: i.header_offset)
+    n = DEV_CLIPS if split == "dev" else EVAL_CLIPS
+    return [by_utt[m.filename.split("/")[-1][:-5]] for m in members[:n]]
 
 
 def fetch_asv(split):
     folder = {"train": "ASVspoof2019_LA_train", "dev": "ASVspoof2019_LA_dev", "eval": "ASVspoof2019_LA_eval"}[split]
     sel = asv_selection(split)
     names = [f"LA/{folder}/flac/{r[1]}.flac" for r in sel]
-    fetch_members(ASV_URL, names, ASV_DIR, strip_prefix="LA/")
+    fetch_members(ASV_URL, names, ASV_DIR, strip_prefix="LA/", threads=2)
     with open(os.path.join(ASV_DIR, f"selected_{split}.csv"), "w", newline="") as f:
         w = csv.writer(f)
         w.writerow(["path", "speaker", "attack", "label"])

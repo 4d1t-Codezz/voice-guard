@@ -123,8 +123,12 @@ def _decode_member(buf, base, info):
     raise ValueError(f"unsupported compression {info.compress_type}")
 
 
-def fetch_members(url, names, out_dir, strip_prefix="", max_gap=2 * 1024 * 1024, max_chunk=256 * 1024 * 1024):
-    """Download only `names` from the remote zip into out_dir. Skips files already present."""
+def fetch_members(url, names, out_dir, strip_prefix="", max_gap=96 * 1024, max_chunk=32 * 1024 * 1024, threads=4):
+    """Download only `names` from the remote zip into out_dir. Skips files already present.
+    Neighbouring files (less than `max_gap` apart) are fetched in one request; requests run
+    in a few parallel threads (network waiting, not CPU work)."""
+    from concurrent.futures import ThreadPoolExecutor
+
     zf, raw = open_remote_zip(url)
     infos = {i.filename: i for i in zf.infolist()}
     todo = []
@@ -134,8 +138,7 @@ def fetch_members(url, names, out_dir, strip_prefix="", max_gap=2 * 1024 * 1024,
         if not os.path.exists(dst):
             todo.append((infos[n], dst))
     todo.sort(key=lambda t: t[0].header_offset)
-    print(f"{len(todo)} files to fetch ({len(names) - len(todo)} already here)")
-    # group neighbouring members into one request
+    print(f"{len(todo)} files to fetch ({len(names) - len(todo)} already here)", flush=True)
     groups, cur = [], []
     for info, dst in todo:
         end = info.header_offset + 30 + len(info.filename.encode()) + 1024 + info.compress_size
@@ -149,12 +152,13 @@ def fetch_members(url, names, out_dir, strip_prefix="", max_gap=2 * 1024 * 1024,
         cur_end = max(cur_end, end)
     if cur:
         groups.append((cur_start, cur_end, cur))
-    got = 0
+    state = dict(got=0, done=0)
     t0 = time.time()
-    for gi, (s, e, items) in enumerate(groups):
+
+    def work(g):
+        s, e, items = g
         e = min(e, raw.size)
         buf = raw.get(s, e)
-        got += len(buf)
         for info, dst in items:
             data = _decode_member(buf, s, info)
             os.makedirs(os.path.dirname(dst), exist_ok=True)
@@ -162,9 +166,16 @@ def fetch_members(url, names, out_dir, strip_prefix="", max_gap=2 * 1024 * 1024,
             with open(tmp, "wb") as fh:
                 fh.write(data)
             os.replace(tmp, dst)
-        rate = got / max(1e-6, time.time() - t0) / 1e6
-        print(f"group {gi + 1}/{len(groups)}  {got / 1e9:.2f} GB  {rate:.1f} MB/s", flush=True)
-    return got
+        return len(buf)
+
+    with ThreadPoolExecutor(threads) as ex:
+        for n in ex.map(work, groups):
+            state["got"] += n
+            state["done"] += 1
+            if state["done"] % 200 == 0 or state["done"] == len(groups):
+                rate = state["got"] / max(1e-6, time.time() - t0) / 1e6
+                print(f"request {state['done']}/{len(groups)}  {state['got'] / 1e9:.2f} GB  {rate:.1f} MB/s", flush=True)
+    return state["got"]
 
 
 if __name__ == "__main__":
