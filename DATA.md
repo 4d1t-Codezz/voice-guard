@@ -11,11 +11,11 @@ Audio lives in `data/` (not in git).
 
 | Dataset | Used for | Licence | Archive size | Downloaded |
 |---|---|---|---|---|
-| ASVspoof 2019 LA | training, tuning, lab test | ODC-By 1.0 | 7.64 GB | about 3.3 GB (51,883 clips) |
-| In-the-Wild | real-world test only | CC BY-SA 4.0 (Hugging Face card); the authors' Fraunhofer page says Apache 2.0 | 8.16 GB | about 1.5 GB (6,000 clips) |
-| ASVspoof 5 (evaluation part) | test of newer cloning tools and real codecs only | ODC-By 1.0 | 84.8 GB (eval part) | 1.5 GB (about 12,000 clips) |
+| ASVspoof 2019 LA | training, tuning, lab test | ODC-By 1.0 | 7.64 GB | 3.8 GB on disk (59,380 clips used, plus about 0.3 GB of dev clips from a first attempt that were not used) |
+| In-the-Wild | real-world test only | CC BY-SA 4.0 (Hugging Face card); the authors' Fraunhofer page says Apache 2.0 | 8.16 GB | 1.7 GB on disk (6,000 clips) |
+| ASVspoof 5 (evaluation part) | test of newer cloning tools and real codecs only | ODC-By 1.0 | 84.8 GB (eval part) | 1.6 GB on disk (12,159 clips) |
 
-Total downloaded: about 6.3 GB, in three pieces, none over 3.3 GB.
+Total on disk: about 7.0 GB, in three pieces, none over 3.8 GB (so no single download needed the 5 GB check).
 
 ## ASVspoof 2019, Logical Access (LA)
 
@@ -28,8 +28,16 @@ Total downloaded: about 6.3 GB, in three pieces, none over 3.3 GB.
   The three parts have different speakers.
 - What we took:
   - **train**: all 25,380 clips (2,580 real; 3,800 each from attacks A01 to A06).
-  - **dev** (used to choose settings and the decision threshold): all 2,548 real clips plus 600 per attack (A01 to A06) = 6,148.
-  - **eval** (the held-out lab test): all 7,355 real clips plus 1,000 per attack (A07 to A19) = 20,355.
+  - **dev** (used to choose settings, the decision threshold and the calibration): the first 10,000 clips in the
+    archive's own order (1,073 real, the rest spread across A01 to A06).
+  - **eval** (the held-out lab test): the first 24,000 clips in the archive's own order (2,431 real, about 1,600–1,700
+    per attack A07 to A19).
+  - Why "first in archive order" and not a random pick: a random pick meant thousands of tiny downloads, and the
+    Zenodo server started refusing them (HTTP 429, too many requests). Reading one continuous slice is a single
+    download. The archive order is shuffled with respect to attack, which we checked against the protocol file:
+    every attack appears in the slice in about the same share as in the whole set, and real clips are about 10% of
+    the slice, the same as in the full eval set (7,355 of 71,237). Because only 1 clip in 10 is real, overall
+    accuracy on this set mostly measures fakes, so results for real and fake clips are reported separately.
 - Why it matters: the eval part uses 13 attack systems, and 11 of them (A07 to A15, A17, A18) were never used to make
   the training data. A16 and A19 are the same systems as A04 and A06 from training.
 
@@ -104,5 +112,9 @@ Total downloaded: about 6.3 GB, in three pieces, none over 3.3 GB.
 
 ## Sample clips in the web app
 
-The web app's sample clips are from ASVspoof 2019 LA eval (VCTK speakers who agreed to their recordings being
-published; ODC-By allows redistribution with credit). The credit line is shown next to them.
+The web app has four sample clips, all from ASVspoof 2019 LA eval, copied as 16 kHz WAV files (about 500 KB in all):
+`LA_E_3664029` (real), `LA_E_5521721` (fake, system A17), `LA_E_3815666` (fake, system A10, which the model gets
+wrong), `LA_E_2602598` (real). ASVspoof 2019 is released under ODC-By 1.0, which allows sharing with credit; the
+real speech in it comes from the VCTK corpus, which was recorded for research and released by the University of
+Edinburgh under an open licence (CC BY 4.0). The credit line is shown in the app's footer and in
+`app/static/samples/samples.json`. No In-the-Wild or ASVspoof 5 audio is included in the app or the repository.
