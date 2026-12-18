@@ -36,15 +36,13 @@ software: hang up, call the person back on a number you already have, and agree 
 ## How it works
 
 ```mermaid
-flowchart LR
-    A[Voicemail or call clip] --> B[Cut silence<br/>keep 6 s windows]
-    B --> C[wav2vec 2.0 XLS-R<br/>frozen speech model<br/>layer 7 → 1,024 numbers]
-    C --> D[Logistic regression<br/>1,024 learned weights]
-    D --> E[Calibrated %<br/>chance it's AI]
-    E --> F{Verdict}
-    F -->|≥ 70%| G[Signs of an AI voice]
-    F -->|30–70%| H[Can't tell]
-    F -->|≤ 30%| I[No signs of AI found]
+flowchart TD
+    A["🎙️ Voicemail or call clip"] --> B["Cut silence, split into 6 s windows"]
+    B --> C["wav2vec 2.0 speech model (frozen)<br/>layer 7 → 1,024 numbers"]
+    C --> D["Logistic regression → calibrated % chance it's AI"]
+    D -->|70% or more| G["Signs of an AI voice"]
+    D -->|30 to 70%| H["Can't tell"]
+    D -->|30% or less| I["No signs of AI found"]
 ```
 
 A big speech model from Meta (trained on ~436,000 hours of unlabeled speech, never on deepfakes) turns the audio
