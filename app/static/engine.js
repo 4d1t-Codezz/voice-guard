@@ -71,22 +71,100 @@
   }
 
   // ---------- audio ----------
+  // Decode any audio file the browser understands to 16 kHz mono. Three routes, best first:
+  // 1. Web Audio decoding straight into a 16 kHz context (the browser resamples);
+  // 2. browsers that refuse a 16 kHz context (older Safari): decode at 48 kHz, resample here;
+  // 3. no Web Audio at all: read WAV files here. An offline context never makes a sound.
+  const OAC = self.OfflineAudioContext || self.webkitOfflineAudioContext;
+  let forceOwnDecoder = false;   // tests switch this on to check routes 2-3 in a normal browser
+
   async function decode(blob) {
     const buf = await blob.arrayBuffer();
-    // An offline context makes no sound. Decoding into a 16 kHz context also resamples to 16 kHz.
-    const ctx = new OfflineAudioContext(1, SR, SR);
-    let ab;
-    try {
-      ab = await ctx.decodeAudioData(buf);
-    } catch (e) {
-      throw new Error("Could not read that file as audio. Try WAV, MP3, M4A, OGG or FLAC.");
+    // read the first bytes now: decodeAudioData hands the buffer over and it can't be read afterwards
+    const head = new TextDecoder("latin1").decode(new Uint8Array(buf, 0, Math.min(16, buf.byteLength)));
+    const wav = head.startsWith("RIFF") && head.slice(8, 12) === "WAVE" ? buf.slice(0) : null;
+    if (OAC && !forceOwnDecoder) {
+      try {
+        return await webAudioDecode(buf);
+      } catch (e) { /* fall through */ }
     }
+    if (wav) {
+      const w = readWav(wav);
+      if (w) return resample(w.x, w.sr, SR);
+    }
+    if (head.startsWith("#!AMR") || head.slice(4, 11) === "ftyp3gp") {
+      throw new Error("This is a phone recording format (AMR) that web browsers can't open. Convert it to MP3 " +
+        "or WAV first, or use the version you run on your own computer, which can read it.");
+    }
+    if (!OAC) throw new Error("This browser can't decode audio files, only WAV. Try Chrome, Edge, Firefox or Safari.");
+    throw new Error("Could not read that file as audio. Try WAV, MP3, M4A, OGG or FLAC.");
+  }
+
+  async function webAudioDecode(buf) {
+    let ctx = null, rate = SR;
+    try { ctx = new OAC(1, SR, SR); } catch (e) { rate = 48000; ctx = new OAC(1, rate, rate); }
+    const ab = await new Promise((ok, fail) => {
+      // the callback form works in old Safari too; newer browsers also return a promise
+      const r = ctx.decodeAudioData(buf, ok, fail);
+      if (r && r.catch) r.catch(fail);
+    });
     const n = ab.length, x = new Float32Array(n);
     for (let c = 0; c < ab.numberOfChannels; c++) {
       const d = ab.getChannelData(c);
       for (let i = 0; i < n; i++) x[i] += d[i] / ab.numberOfChannels;
     }
-    return x;
+    return rate === SR ? x : resample(x, rate, SR);
+  }
+
+  // PCM (8/16/24/32-bit) or 32-bit float WAV -> mono samples
+  function readWav(buf) {
+    const v = new DataView(buf);
+    let p = 12, fmt = null;
+    while (p + 8 <= v.byteLength) {
+      const id = String.fromCharCode(v.getUint8(p), v.getUint8(p + 1), v.getUint8(p + 2), v.getUint8(p + 3));
+      const size = v.getUint32(p + 4, true);
+      if (id === "fmt ") {
+        fmt = { tag: v.getUint16(p + 8, true), ch: v.getUint16(p + 10, true), sr: v.getUint32(p + 12, true), bits: v.getUint16(p + 22, true) };
+        if (fmt.tag === 0xfffe && size >= 26) fmt.tag = v.getUint16(p + 32, true); // WAVE_FORMAT_EXTENSIBLE
+      } else if (id === "data" && fmt) {
+        const bytes = fmt.bits / 8, frames = Math.floor(Math.min(size, v.byteLength - p - 8) / (bytes * fmt.ch));
+        const x = new Float32Array(frames);
+        let q = p + 8;
+        for (let i = 0; i < frames; i++) {
+          let s = 0;
+          for (let c = 0; c < fmt.ch; c++, q += bytes) {
+            if (fmt.tag === 3 && bytes === 4) s += v.getFloat32(q, true);
+            else if (bytes === 2) s += v.getInt16(q, true) / 32768;
+            else if (bytes === 1) s += (v.getUint8(q) - 128) / 128;
+            else if (bytes === 3) s += ((v.getUint8(q) | (v.getUint8(q + 1) << 8) | (v.getInt8(q + 2) << 16))) / 8388608;
+            else if (bytes === 4) s += v.getInt32(q, true) / 2147483648;
+          }
+          x[i] = s / fmt.ch;
+        }
+        return (fmt.tag === 1 || fmt.tag === 3) ? { x, sr: fmt.sr } : null;
+      }
+      p += 8 + size + (size % 2);
+    }
+    return null;
+  }
+
+  // Windowed-sinc resampling (Hann window, 16 zero crossings), cutoff just under the new Nyquist frequency.
+  function resample(x, from, to) {
+    if (from === to) return x;
+    const ratio = from / to, cutoff = 0.95 * Math.min(1, to / from), half = Math.ceil(16 / cutoff);
+    const n = Math.floor(x.length / ratio), y = new Float32Array(n);
+    for (let i = 0; i < n; i++) {
+      const t = i * ratio, k0 = Math.floor(t);
+      let s = 0;
+      for (let k = k0 - half + 1; k <= k0 + half; k++) {
+        if (k < 0 || k >= x.length) continue;
+        const d = t - k, a = Math.PI * d * cutoff;
+        const sinc = d === 0 ? 1 : Math.sin(a) / a;
+        s += x[k] * sinc * cutoff * (0.5 + 0.5 * Math.cos((Math.PI * d) / (half + 1)));
+      }
+      y[i] = s;
+    }
+    return y;
   }
 
   // Cut quiet parts at the start and end (audio.trim_silence).
@@ -261,5 +339,5 @@
              timeline, reasons, model: head.model, trimmed_to_60s: trimmedTo60 };
   }
 
-  window.VGEngine = { check, ready };
+  window.VGEngine = { check, ready, ownDecoder: (on) => { forceOwnDecoder = !!on; } };
 })();
