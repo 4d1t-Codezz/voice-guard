@@ -21,7 +21,7 @@ import torch
 from torch.utils.data import DataLoader, Dataset
 
 from . import sets
-from .audio import load, phone, random_phone
+from .audio import SR, load, phone, random_phone, trim_silence
 from .features import SSLEmbedder, lfcc
 
 MAX_SECONDS = 6.0
@@ -49,14 +49,17 @@ def _worker_init(_):
 
 
 class Clips(Dataset):
-    def __init__(self, rows, cond, seed_base):
-        self.rows, self.cond, self.seed_base = rows, cond, seed_base
+    def __init__(self, rows, cond, seed_base, trim=True):
+        self.rows, self.cond, self.seed_base, self.trim = rows, cond, seed_base, trim
 
     def __len__(self):
         return len(self.rows)
 
     def __getitem__(self, i):
-        x = load(self.rows[i]["path"], MAX_SECONDS)
+        x = load(self.rows[i]["path"])
+        if self.trim:
+            x = trim_silence(x)
+        x = x[: int(MAX_SECONDS * SR)]
         if self.cond == "aug":
             x = random_phone(x, np.random.default_rng(self.seed_base + i))
         elif self.cond != "clean":
@@ -73,6 +76,7 @@ def main():
     ap.add_argument("set")
     ap.add_argument("cond", default="clean")
     ap.add_argument("--subset", action="store_true")
+    ap.add_argument("--notrim", action="store_true", help="keep silence at the ends (to measure the silence shortcut)")
     ap.add_argument("--batch", type=int, default=16)
     ap.add_argument("--workers", type=int, default=3)
     a = ap.parse_args()
@@ -80,7 +84,7 @@ def main():
     rows = sets.get(a.set)
     if a.subset:
         rows = sets.balanced_subset(rows, **PHONE_SUBSETS[a.set])
-    tag = f"{a.set}__{a.cond}" + ("__sub" if a.subset else "")
+    tag = f"{a.set}__{a.cond}" + ("__sub" if a.subset else "") + ("__notrim" if a.notrim else "")
     os.makedirs(OUT, exist_ok=True)
     dst = os.path.join(OUT, tag + ".npz")
     if os.path.exists(dst):
@@ -96,7 +100,7 @@ def main():
             lens.append(MAX_SECONDS)
     order = np.argsort(lens)
     rows = [rows[i] for i in order]
-    ds = Clips(rows, a.cond, seed_base=zlib.crc32(tag.encode()) % 100000)
+    ds = Clips(rows, a.cond, seed_base=zlib.crc32(tag.encode()) % 100000, trim=not a.notrim)
     dl = DataLoader(ds, batch_size=a.batch, num_workers=a.workers, collate_fn=collate,
                     worker_init_fn=_worker_init, persistent_workers=False, prefetch_factor=4)
     emb = SSLEmbedder()

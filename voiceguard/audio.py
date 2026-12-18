@@ -32,6 +32,26 @@ def load(path, max_seconds=None):
     return x.astype(np.float32)
 
 
+def trim_silence(x, top_db=40, frame=400, hop=160, keep=0.05):
+    """Cut quiet parts at the start and end (anything 40 dB below the loudest moment).
+    Why: in ASVspoof 2019 the real and fake clips have different amounts of silence at the
+    ends, so a model can "cheat" by timing the silence instead of listening to the voice
+    (Mueller et al., Interspeech 2021). Trimming takes that shortcut away."""
+    if len(x) < frame:
+        return x
+    n = 1 + (len(x) - frame) // hop
+    idx = np.arange(frame)[None, :] + hop * np.arange(n)[:, None]
+    db = 10 * np.log10(np.mean(x[idx] ** 2, axis=1) + 1e-12)
+    loud = np.where(db > db.max() - top_db)[0]
+    if len(loud) == 0:
+        return x
+    pad = int(keep * SR)
+    a = max(0, loud[0] * hop - pad)
+    b = min(len(x), loud[-1] * hop + frame + pad)
+    y = x[a:b]
+    return y if len(y) >= SR // 2 else x
+
+
 def decode_with_ffmpeg(path_or_bytes):
     args = [FFMPEG, "-hide_banner", "-loglevel", "error"]
     if isinstance(path_or_bytes, (bytes, bytearray)):

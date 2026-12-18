@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Voice Guard: is this voice real?</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+
+<header class="top">
+  <a class="mark" href="#">Voice Guard</a>
+  <nav>
+    <a href="#check">Check a clip</a>
+    <a href="#tests">How well it works</a>
+    <a href="#limits">Limits</a>
+    <button class="linklike" id="replay-intro" type="button">Start again</button>
+  </nav>
+</header>
+
+<!-- Guided opening for a first-time visitor: three short steps -->
+<section id="intro" class="intro" aria-label="Introduction">
+  <ol class="steps" aria-hidden="true">
+    <li data-step="1" class="on">The scam</li>
+    <li data-step="2">What this does</li>
+    <li data-step="3">Try it</li>
+  </ol>
+
+  <div class="step" data-step="1">
+    <p class="kicker">The scam</p>
+    <h1>The voice on the phone sounds like your grandson. It might not be him.</h1>
+    <p class="lede">Criminals now use AI to copy a family member's voice from a short clip, then call
+      relatives with a crisis, an accident or an arrest, and ask for money right away. The FBI warned about
+      exactly this in December 2024, and the FTC in 2023.</p>
+    <p class="cite">Sources: FBI Internet Crime Complaint Center,
+      <a href="https://www.ic3.gov/PSA/2024/PSA241203" target="_blank" rel="noopener">“Criminals Use Generative
+      Artificial Intelligence to Facilitate Financial Fraud”</a>, alert I-120324-PSA, 3 December 2024.
+      Federal Trade Commission,
+      <a href="https://consumer.ftc.gov/consumer-alerts/2023/03/scammers-use-ai-enhance-their-family-emergency-schemes"
+      target="_blank" rel="noopener">“Scammers use AI to enhance their family emergency schemes”</a>, March 2023.</p>
+    <div class="actions"><button class="btn" data-go="2" type="button">Next</button>
+      <button class="linklike" data-skip type="button">Skip to the tool</button></div>
+  </div>
+
+  <div class="step" data-step="2" hidden>
+    <p class="kicker">What this does</p>
+    <h1>Voice Guard listens to a recording and estimates whether the voice was made by a computer.</h1>
+    <p class="lede">It gives a verdict, how sure it is, and what in the audio pointed that way. It is a second
+      opinion, not proof. It was tested on about 45,000 clips, and it makes mistakes, more of them on phone-quality
+      audio and on cloning tools it has not met before. The numbers are further down this page.</p>
+    <div class="advice">
+      <p><strong>The best protection does not need any software.</strong> If a call asks for money in a hurry,
+      hang up and call the person back on a number you already have. Agree on a family code word that a stranger
+      would not know. Both are FBI advice.</p>
+    </div>
+    <div class="actions"><button class="btn" data-go="3" type="button">Next</button>
+      <button class="linklike" data-go="1" type="button">Back</button></div>
+  </div>
+
+  <div class="step" data-step="3" hidden>
+    <p class="kicker">Try it</p>
+    <h1>Here are four short recordings. Two are real people, two were made by a computer.</h1>
+    <p class="lede">Listen first if you like, and guess. Then let Voice Guard check each one.
+      Nothing plays until you press play.</p>
+    <div id="samples" class="samples"></div>
+    <div class="actions"><button class="btn" data-skip type="button">Check your own clip</button>
+      <button class="linklike" data-go="2" type="button">Back</button></div>
+  </div>
+</section>
+
+<main>
+  <section id="check" class="check">
+    <h2>Check a clip</h2>
+    <p class="muted">A voicemail, a voice message or a recording of a call. WAV, MP3, M4A, OGG or FLAC, up to 60
+      seconds. The clip is checked on this computer and is not saved.</p>
+    <div class="inputs">
+      <label class="drop" id="drop">
+        <input type="file" id="file" accept="audio/*,.wav,.mp3,.m4a,.ogg,.flac,.webm,.amr">
+        <span class="drop-title">Choose a file</span>
+        <span class="muted">or drop it here</span>
+      </label>
+      <div class="rec">
+        <button class="btn ghost" id="rec" type="button">Record from microphone</button>
+        <span class="muted" id="rec-status">Up to 30 seconds. Recording starts only when you press the button.</span>
+      </div>
+    </div>
+    <div id="result" class="result" hidden aria-live="polite"></div>
+  </section>
+
+  <section id="tests" class="tests">
+    <h2>How well it works</h2>
+    <p class="muted">Every number below was measured on recordings the model never trained on. “Fakes caught” and
+      “real voices wrongly flagged” use the same setting the app uses. Full details are in RESULTS.md.</p>
+    <div id="summary"><p class="muted">Loading test results…</p></div>
+  </section>
+
+  <section id="limits" class="limits">
+    <h2>Limits you should know</h2>
+    <ul id="limits-list">
+      <li>It was trained on studio-quality English speech from 20 speakers and six 2019-era speech generators. Newer
+        cloning tools can sound different, and it catches fewer of them.</li>
+      <li>Phone calls throw away the high frequencies, where many of the clues are. Results on phone audio are
+        weaker.</li>
+      <li>A “real” verdict does not prove a call is safe. Scammers can also use a real person, or play a real
+        recording.</li>
+      <li>The confidence is honest on recordings like the training data, and too sure of itself on unfamiliar
+        audio. Treat 70% as “maybe”, not “almost certainly”.</li>
+    </ul>
+  </section>
+</main>
+
+<footer class="foot">
+  <p>Made as a student project. Training and test data: ASVspoof 2019 LA (ODC-By 1.0, speakers from the VCTK
+    corpus), In-the-Wild (Müller et al., 2022), ASVspoof 5 (ODC-By 1.0). Speech features: wav2vec 2.0 XLS-R by Meta
+    (Apache 2.0). Type: Archivo (SIL Open Font License). Sample clips are from ASVspoof 2019 LA.</p>
+</footer>
+
+<script src="/app.js"></script>
+</body>
+</html>
